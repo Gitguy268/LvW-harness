@@ -145,11 +145,12 @@ export async function startEngine(e: ExtraEngine, m: ModelRecord, opts: { ctx?: 
   if (e === "omni") {
     // omni serve keeps one model; it only loads from the folder it is given.
     await startProc("omni", { argv: [bin, "serve", "--port", String(port), "--models", dirname(file), ...cfg.engines.omni.args], port, key: `${dirname(file)}`, healthPath: "/v1/health", label: "omni", onStatus: opts.onStatus });
-    const listed = (await (await fetch(`${base}/v1/models`)).json()) as { loaded?: string | null };
+    // omni serve keeps one model: { loaded: { path, info } }. Load only when it's a different one.
+    const listed = (await (await fetch(`${base}/v1/models`)).json()) as { loaded?: { path?: string; info?: Record<string, any> } | null };
     const projector = m.files.find(isProjector);
-    const loaded = listed.loaded && basename(String(listed.loaded)) === basename(file);
+    const loaded = listed.loaded?.path && basename(listed.loaded.path) === basename(file);
     const info = loaded
-      ? ((await (await fetch(`${base}/v1/models`)).json()) as Record<string, any>)
+      ? { info: listed.loaded!.info }
       : await post(`${base}/v1/load`, { path: basename(file), options: { ctx, ...(projector ? { mmproj: modelPath(m, projector) } : {}) } });
     const caps = info?.info?.capabilities ?? {};
     sees = Boolean(caps.vision);

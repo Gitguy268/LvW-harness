@@ -30,8 +30,8 @@ async function omniReady(model: string, mmproj: string | undefined, onStatus?: (
   const port = loadConfig().media.omniPort;
   const base = `http://127.0.0.1:${port}`;
   await startProc(OMNI_PROC, { argv: [bin, "serve", "--port", String(port), "--models", dirname(model)], port, key: dirname(model), healthPath: "/v1/health", label: "omni", onStatus });
-  const listed = (await (await fetch(`${base}/v1/models`)).json()) as { loaded?: string | null };
-  if (!listed.loaded || basename(String(listed.loaded)) !== basename(model)) {
+  const listed = (await (await fetch(`${base}/v1/models`)).json()) as { loaded?: { path?: string } | null };
+  if (!listed.loaded?.path || basename(listed.loaded.path) !== basename(model)) {
     onStatus?.(`Loading ${basename(model)}…`);
     await call(`${base}/v1/load`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: basename(model), options: mmproj ? { mmproj } : {} }) });
   }
