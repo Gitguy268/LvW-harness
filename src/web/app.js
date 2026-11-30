@@ -959,6 +959,8 @@ async function settingsPage(root) {
   const planner = modelInput(cfg.modes?.architect?.model, "Architect planner model");
   const editorM = modelInput(cfg.modes?.architect?.editor, "Architect editor model");
   const vision = modelInput(cfg.visionModel, "Vision model", "none: pictures go to the chat model");
+  const engineNames = { llama: "llama.cpp (llama-server)", omni: "omni.cpp (MLX on Apple silicon)", shimmy: "shimmy (Rust)", python: "Python (llama-cpp-python)" };
+  const engineSel = h("select", { "aria-label": "Engine" }, Object.entries(engineNames).map(([id, label]) => h("option", { value: id, selected: id === (cfg.engine ?? "llama") }, cfg.engines && !cfg.engines[id] ? `${label}, not installed` : label)));
   const chkAuto = h("input", { type: "checkbox", checked: cfg.checks?.auto });
   const chkTest = h("input", { type: "text", class: "mono grow", value: cfg.checks?.test ?? "", placeholder: "found from package.json, go.mod, Cargo.toml, pyproject or Makefile", "aria-label": "Test command" });
   const chkLint = h("input", { type: "text", class: "mono grow", value: cfg.checks?.lint ?? "", placeholder: "found automatically", "aria-label": "Lint command" });
@@ -972,7 +974,7 @@ async function settingsPage(root) {
     for (const [m, el] of Object.entries(pins)) if (el.value.trim()) modes[m] = { model: el.value.trim() };
     if (planner.value.trim() || editorM.value.trim()) modes.architect = { model: planner.value.trim() || undefined, editor: editorM.value.trim() || undefined };
     try {
-      await api("/api/settings", { method: "PUT", body: { mode: defMode.value, modes, visionModel: vision.value.trim() || null, checks: { auto: chkAuto.checked, test: chkTest.value.trim() || undefined, lint: chkLint.value.trim() || undefined, maxRounds: Number(chkRounds.value) || 3 }, critic: { enabled: critOn.checked, model: critModel.value.trim() || undefined } } });
+      await api("/api/settings", { method: "PUT", body: { mode: defMode.value, engine: engineSel.value, modes, visionModel: vision.value.trim() || null, checks: { auto: chkAuto.checked, test: chkTest.value.trim() || undefined, lint: chkLint.value.trim() || undefined, maxRounds: Number(chkRounds.value) || 3 }, critic: { enabled: critOn.checked, model: critModel.value.trim() || undefined } } });
       toast("Saved");
     } catch (e) {
       fail(e);
@@ -995,6 +997,8 @@ async function settingsPage(root) {
       row("Architect plans with", planner),
       row("Architect edits with", editorM),
     ),
+    h("h2", {}, "Engine"),
+    h("div", { class: "card" }, row("Runs downloaded models", engineSel), h("p", { class: "muted" }, "Install one with lvw runtime install omni, shimmy or python. A model name like omni:qwen3 picks the engine for that model only.")),
     h("h2", {}, "Pictures"),
     h("div", { class: "card" }, row("Vision model", vision), h("p", { class: "muted" }, "Answers turns that carry a picture when the chat model can't see. LFM3-VL 2B is the suggested one.")),
     h("h2", {}, "Test and lint loop"),

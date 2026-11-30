@@ -1,4 +1,5 @@
 import type { ServerWebSocket } from "bun";
+import { CHAT_ENGINES, type ChatEngine, findEngine } from "../runtime/engines.ts";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, isAbsolute, relative, resolve } from "node:path";
@@ -19,7 +20,7 @@ import { listNotes, removeNote, writeNote, type Scope } from "../memory/memory.t
 import { ensureDirs } from "../paths.ts";
 import { addRoutine, listRoutines, removeRoutine, setRoutineEnabled } from "../orchestra/routines.ts";
 import { createTask, decideApproval, listApprovals, listTasks, taskEvents, updateTask, type TaskStatus } from "../orchestra/tasks.ts";
-import { serverState, startServer, stopServer } from "../runtime/llamacpp.ts";
+import { findLlamaServer, serverState, startServer, stopServer } from "../runtime/llamacpp.ts";
 import { ollamaAvailable } from "../runtime/ollama.ts";
 import { addSkills, approveSkill, listSkills, removeSkill } from "../skills/skills.ts";
 import appJs from "../web/app.js" with { type: "text" };
@@ -381,10 +382,11 @@ export function createServer(opts: ServeOptions) {
       "/api/settings": {
         GET: guard(() => {
           const cfg = loadConfig();
-          return json({ mode: cfg.mode, modes: cfg.modes, checks: cfg.checks, critic: cfg.critic, visionModel: cfg.visionModel ?? null, model: cfg.model ?? null });
+          const installed = Object.fromEntries((["omni", "shimmy", "python"] as const).map((e) => [e, Boolean(findEngine(e))]));
+          return json({ mode: cfg.mode, modes: cfg.modes, checks: cfg.checks, critic: cfg.critic, visionModel: cfg.visionModel ?? null, model: cfg.model ?? null, engine: cfg.engine, engines: { ...installed, llama: Boolean(findLlamaServer()) } });
         }),
         PUT: guard(async (req) => {
-          const b = await body<{ mode?: string; modes?: Config["modes"]; checks?: Partial<Config["checks"]>; critic?: Partial<Config["critic"]>; visionModel?: string | null }>(req);
+          const b = await body<{ mode?: string; modes?: Config["modes"]; checks?: Partial<Config["checks"]>; critic?: Partial<Config["critic"]>; visionModel?: string | null; engine?: string }>(req);
           const cfg = loadConfig();
           if (b.mode !== undefined) {
             if (!isMode(b.mode)) return bad(`Unknown mode ${b.mode}`);
@@ -394,6 +396,10 @@ export function createServer(opts: ServeOptions) {
           if (b.checks) cfg.checks = { ...cfg.checks, ...b.checks, maxRounds: Math.max(1, Math.min(6, Number(b.checks.maxRounds ?? cfg.checks.maxRounds))) };
           if (b.critic) cfg.critic = { ...cfg.critic, ...b.critic };
           if (b.visionModel !== undefined) cfg.visionModel = b.visionModel || undefined;
+          if (b.engine !== undefined) {
+            if (!CHAT_ENGINES.includes(b.engine as ChatEngine)) return bad(`Unknown engine ${b.engine}`);
+            cfg.engine = b.engine as ChatEngine;
+          }
           saveConfig(cfg);
           return json({ ok: true });
         }),

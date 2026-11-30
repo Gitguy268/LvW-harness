@@ -209,6 +209,74 @@
       "sizeGB": 9.0,
       "ramGB": 8,
       "note": "Songs with or without lyrics, instrumentals and short sound beds."
+    },
+    {
+      "id": "omni-whisper-large-v3-turbo",
+      "kinds": [
+        "transcribe"
+      ],
+      "engine": "omni",
+      "name": "Whisper large-v3-turbo on omni.cpp",
+      "licence": "MIT",
+      "sizeGB": 0.52,
+      "ramGB": 1.5,
+      "note": "The same file as whisper-large-v3-turbo, run by omni.cpp (whisper.cpp inside, Metal on Apple silicon).",
+      "components": {
+        "model": "hf:oxide-lab/whisper-large-v3-turbo-GGUF/whisper.cpp/whisper-large-v3-turbo-q4_1.gguf"
+      }
+    },
+    {
+      "id": "faster-whisper-base.en",
+      "kinds": [
+        "transcribe"
+      ],
+      "engine": "faster-whisper",
+      "name": "Whisper base.en on faster-whisper (Python)",
+      "licence": "MIT",
+      "sizeGB": 0.15,
+      "ramGB": 0.5,
+      "note": "CTranslate2 int8 on the CPU, through the Python engine (lvw runtime install python).",
+      "layout": "repo",
+      "components": {
+        "model": "hf:Systran/faster-whisper-base.en/model.bin",
+        "config": "hf:Systran/faster-whisper-base.en/config.json",
+        "tokenizer": "hf:Systran/faster-whisper-base.en/tokenizer.json",
+        "vocabulary": "hf:Systran/faster-whisper-base.en/vocabulary.txt"
+      }
+    },
+    {
+      "id": "omni-kokoro-82m",
+      "kinds": [
+        "speech"
+      ],
+      "engine": "omni",
+      "name": "Kokoro 82M on omni.cpp",
+      "licence": "Apache-2.0",
+      "sizeGB": 0.27,
+      "ramGB": 0.8,
+      "note": "Text to speech in English through omni.cpp (llama.cpp's libmtmd).",
+      "components": {
+        "model": "hf:ggml-org/Kokoro-82M-GGUF/Kokoro-82M-F32.gguf",
+        "mmproj": "hf:ggml-org/Kokoro-82M-GGUF/mmproj-Kokoro-82M-F16.gguf"
+      }
+    },
+    {
+      "id": "omni-sd-turbo",
+      "kinds": [
+        "image"
+      ],
+      "engine": "omni",
+      "name": "SD-Turbo on omni.cpp",
+      "licence": "Stability AI non-commercial community licence",
+      "sizeGB": 1.9,
+      "ramGB": 3,
+      "note": "One- to four-step images at 512x512 through omni.cpp (stable-diffusion.cpp inside). Non-commercial use only.",
+      "defaults": {
+        "steps": 4
+      },
+      "components": {
+        "model": "hf:Green-Sky/SD-Turbo-GGUF/sd_turbo-f16-q8_0.gguf"
+      }
     }
   ]
 }

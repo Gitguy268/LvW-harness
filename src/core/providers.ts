@@ -3,6 +3,7 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completio
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { loadConfig } from "../config.ts";
 import { findModel } from "../models/registry.ts";
+import { type ChatEngine, startEngine } from "../runtime/engines.ts";
 import { serverState, startServer } from "../runtime/llamacpp.ts";
 import { ollamaOpenAiUrl } from "../runtime/ollama.ts";
 
@@ -96,7 +97,22 @@ export async function resolveChatModel(ref = loadConfig().model, onStatus?: (s: 
     models.setProvider(createProvider({ id: "ollama", auth: keyless, models: [model], api: openAICompletionsApi() }));
     return { models, model, label: `${id} (Ollama)`, local: true, senses };
   }
+  // "omni:<name>", "shimmy:<name>", "py:<name>" or "llama:<name>" pick the engine for one model.
+  let engine: ChatEngine = loadConfig().engine ?? "llama";
+  const pinned = /^(omni|shimmy|py|python|llama):(.+)$/.exec(ref);
+  if (pinned && findModel(pinned[2])) {
+    engine = (pinned[1] === "py" ? "python" : pinned[1]) as ChatEngine;
+    ref = pinned[2];
+  }
   const record = ref === "local" ? undefined : findModel(ref);
+  if (record && engine !== "llama") {
+    const s = await startEngine(engine, record, { onStatus });
+    const senses = { sees: s.sees, hears: s.hears };
+    const model = localModel("lvw-local", s.modelName, s.baseUrl, s.ctx, senses);
+    models.setProvider(createProvider({ id: "lvw-local", auth: keyless, models: [model], api: openAICompletionsApi() }));
+    const names = { omni: "omni.cpp", shimmy: "shimmy", python: "Python" };
+    return { models, model, label: `${record.name} (${names[engine]})`, local: true, senses };
+  }
   if (ref === "local" || record) {
     const state = record ? await startServer(record, { onStatus }) : serverState();
     if (!state) throw new Error("llama-server isn't running. Start one with `lvw model run <name>`.");
@@ -111,7 +127,7 @@ export async function resolveChatModel(ref = loadConfig().model, onStatus?: (s: 
     const model = models.getModel(ref.slice(0, colon), ref.slice(colon + 1));
     if (model) return { models, model, label: `${model.name} (${model.provider})`, local: false, senses: { sees: model.input.includes("image"), hears: false } };
   }
-  throw new Error(`Unknown model "${ref}". Use a name from \`lvw model ls\`, ollama:<name>, or <provider>:<model-id> (e.g. anthropic:claude-sonnet-5-5 with ANTHROPIC_API_KEY set).`);
+  throw new Error(`Unknown model "${ref}". Use a name from \`lvw model ls\` (optionally as omni:, shimmy:, py: or llama:<name>), ollama:<name>, or <provider>:<model-id> (e.g. anthropic:claude-sonnet-5-5 with ANTHROPIC_API_KEY set).`);
 }
 
 /**

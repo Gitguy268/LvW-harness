@@ -10,7 +10,7 @@ import builtin from "./catalog.json" with { type: "json" };
  */
 export type MediaKind = "image" | "video" | "speech" | "transcribe" | "listen" | "music" | "3d";
 export const MEDIA_KINDS: MediaKind[] = ["image", "video", "speech", "transcribe", "listen", "music", "3d"];
-export type Engine = "sdcpp" | "ollama" | "triposr" | "acestep" | "whispercpp" | "audiocpp" | "idol";
+export type Engine = "sdcpp" | "ollama" | "triposr" | "acestep" | "whispercpp" | "audiocpp" | "idol" | "omni" | "faster-whisper";
 
 export interface MediaDefaults {
   steps?: number;

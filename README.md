@@ -92,9 +92,28 @@ Then run `lvw` for the terminal, or `lvw serve` for the web UI at <http://localh
 
 Interrupted downloads resume, and files are checked against their sha256 where the host publishes one (Hugging Face LFS files, GitHub release assets). LvW checks free disk first and refuses a download that would leave less than 2 GB; `lvw config set minFreeGB 5` changes the limit. Each GGUF gets a RAM estimate that marks it as *fits*, *tight* or *too big* for this machine.
 
-`lvw model rm` deletes the files and the registry entry and prints how much space it freed, and `lvw model gc` cleans up unfinished downloads. GGUF models run through llama.cpp (`lvw model run <name>`). Other formats (safetensors, ONNX…) can be downloaded and removed, but LvW can't run them.
+`lvw model rm` deletes the files and the registry entry and prints how much space it freed, and `lvw model gc` cleans up unfinished downloads. GGUF models run through llama.cpp (`lvw model run <name>`) or one of the other [engines](#engines). Other formats (safetensors, ONNX…) can be downloaded and removed, but LvW can't run them.
 
 Gated or private models need a read token: `lvw login hf|gh|gl`, or `HF_TOKEN`, `GITHUB_TOKEN`, `GITLAB_TOKEN`. Tokens are kept in `~/.lvw/credentials.json` with mode 600 and never logged.
+
+## Engines
+
+Downloaded GGUF models run on llama.cpp's `llama-server` unless you choose another engine. Each one is a separate download, and each runs as a local OpenAI-style server on its own port.
+
+| Engine | What it is | Install | Port |
+|---|---|---|---|
+| `llama` | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` (C++) | `lvw runtime install` | 7879 |
+| `omni` | [omni.cpp](https://github.com/Gitguy268/omni.cpp) (C++). Llama and Qwen models run on Apple's MLX on Apple silicon, which reads long prompts faster | `lvw runtime install omni` | 7886 |
+| `shimmy` | [shimmy](https://github.com/Michael-A-Kuykendall/shimmy) (Rust). Its authors test it on Qwen3 and Llama 3.2 only | `lvw runtime install shimmy` | 7887 |
+| `python` | LvW's `pyengine.py` with [llama-cpp-python](https://github.com/abetlen/llama-cpp-python), or omni's Python binding (`engines.python.backend omni`) | `lvw runtime install python` (needs [uv](https://docs.astral.sh/uv/)) | 7888 |
+
+```sh
+lvw engine                      # the engines, which are installed, which one is used
+lvw engine use omni             # every downloaded model now runs on omni
+lvw chat --model shimmy:qwen3   # one model on one engine, whatever the default
+```
+
+The web UI's Settings page has the same choice. Ollama models (`ollama:<name>`) and hosted ones are not affected.
 
 ## Media
 
@@ -115,6 +134,8 @@ lvw media ls                       # what is set up, with sizes and licences
 | Video (text to video, picture to video) | the same `sd-server` | Wan 2.1 T2V 1.3B (6 GB) | Apache-2.0 |
 | Speech and transcription | [Ollama](https://ollama.com) 0.40.13 or later | `lfm3-audio` (1.7 GB, 18 languages). `phonon` is a tiny English voice for Apple silicon | LFM Open 1.0 |
 | Pictures and voice notes in chat | Ollama or llama.cpp | any model that sees or hears, such as `lfm3-omni` | the model's own |
+| Speech to text, text to speech, images through omni.cpp | [omni.cpp](https://github.com/Gitguy268/omni.cpp) `omni serve` | `omni-whisper-large-v3-turbo`, `omni-kokoro-82m` (0.27 GB), `omni-sd-turbo` (1.9 GB, non-commercial) | MIT; Apache-2.0; Stability AI non-commercial |
+| Speech to text in Python | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) in the Python engine | `faster-whisper-base.en` (0.15 GB) | MIT |
 | 3D (picture to 3D, text to 3D) | [TripoSR](https://github.com/VAST-AI-Research/TripoSR) in a uv-made Python env | TripoSR (1.7 GB) | MIT |
 | Music and sound | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) in a uv-made Python env | ACE-Step 1.5 2B turbo (about 9 GB) | MIT |
 
@@ -166,7 +187,7 @@ lvw research "how do llama.cpp quant types compare?"
 
 | | |
 |---|---|
-| Tools | read, write, edit, grep, glob, bash; web search and fetch; a Playwright browser with its own profile per chat; memory; skills; task board; subagents; MCP servers; plugins |
+| Tools | read, write, edit, grep, glob, bash; `python`, which runs snippets in [Monty](https://github.com/pydantic/monty)'s sandbox (no files, network or processes, so it needs no approval); web search and fetch; a Playwright browser with its own profile per chat; memory; skills; task board; subagents; MCP servers; plugins |
 | Permissions | `ask` (the default) asks before writes, commands that change things, and clicking or typing on websites. `--auto` stops asking, except for commands that look dangerous and writes outside the working folder. `--readonly` blocks all changes. `--sandbox docker` runs commands in a container without network |
 | Memory | Markdown notes in `~/.lvw/memory` (everywhere) and `.lvw/memory` (this project), with full-text search. An `AGENTS.md` or `CLAUDE.md` in the folder is read as project rules |
 | Skills | the `SKILL.md` format, with 18 bundled: design work with `impeccable`, repository onboarding, code review, debugging, TDD, security audit and more. `lvw skill browse` lists the 90-odd plugins of [wshobson/agents](https://github.com/wshobson/agents), and adding one brings its skills and subagents. `lvw skill add gh:owner/repo` installs others. Only names and descriptions go into the prompt; the full text loads when it's needed |
@@ -353,7 +374,7 @@ Setup
   lvw setup [--yes]   lvw doctor   lvw config [get|set|path]   lvw version
 ```
 
-Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885.
+Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885, omni 7886, shimmy 7887, Python engine 7888, omni media 7889, faster-whisper 7890.
 
 ## Limits
 
@@ -372,6 +393,7 @@ What I've run for real so far, all on an Apple-silicon Mac:
 | Z-Image-Turbo and SD 1.5 images, speech, transcription, voice notes in chat, picture to 3D and text to 3D | Wan video and ACE-Step music (video has a unit test of its request, music none) |
 | Whisper large-v3-turbo through Homebrew's `whisper-server` | Yue2 on audio.cpp, and Idol on idol.cpp (I don't have access to its gated encoders) |
 | The LFM3-VL vision slot answering a picture next to a text-only chat model | Linux and Windows |
+| Agent turns with Qwen3 0.6B on each engine (omni with MLX, shimmy 2.6.7, Python with llama-cpp-python); transcription on omni (Whisper tiny.en) and faster-whisper (base.en); Kokoro speech on omni; SD-Turbo pictures on omni; the `python` sandbox tool | The Python engine's omni backend, shimmy on models other than Qwen3, the omni engines on Linux and in the Docker image (they need omni's Linux arm64 build, which comes with the next omni release) |
 | `lvw serve --allow-web` with the browser web UI connected, including the harness's pictures and previews | Hosted models and media fallbacks with real keys, on the desktop or in the browser |
 | In the browser (Playwright's Chromium with WebGPU): cross-origin isolation on a plain static server, every page, Hugging Face downloads with SHA-256 checks, GitHub and GitLab repo files, the error for a GitHub release file, adding a GGUF from disk, SmolLM2 chat, K2-Horizon Q4_K_M writing a file, checkpoint and undo, the just-bash shell, recipes | The browser's vision and Whisper steps inside the full app (separate test pages for both worked; the full run ran out of memory), the 16k context default in the browser (those runs used 8k), a GitHub file stored in Git LFS, Firefox and Safari |
 

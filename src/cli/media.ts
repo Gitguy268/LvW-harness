@@ -8,6 +8,7 @@ import { findSdServer, installSd, removeSd, sdState, stopSd } from "../media/sdc
 import { sidecarState, stopSidecar } from "../media/sidecar.ts";
 import { listOutputs } from "../media/store.ts";
 import { paths } from "../paths.ts";
+import { showInline } from "./inline-image.ts";
 import { c, fail, progressBar, table } from "./ui.ts";
 
 export const MEDIA_HELP = `lvw media <command>
@@ -161,6 +162,7 @@ async function runMake(req: MakeRequest, out?: string, json?: boolean) {
   if (out) copyFileSync(result.path, resolve(out));
   if (json) return console.log(JSON.stringify({ ...result, path: out ? resolve(out) : result.path }));
   if (result.text !== undefined) console.log(result.text);
+  showInline(result.path);
   console.log(c.dim(out ? resolve(out) : result.path));
 }
 
