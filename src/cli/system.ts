@@ -7,12 +7,27 @@ import { getToken, setToken, type Service } from "../credentials.ts";
 import { formatBytes, freeBytes } from "../models/disk.ts";
 import { listModels } from "../models/registry.ts";
 import { ensureDirs, paths } from "../paths.ts";
+import { CHAT_ENGINES, type ChatEngine, engineRunning, type ExtraEngine, findEngine, installEngine, removeEngine, SHIMMY_TAG, stopEngine } from "../runtime/engines.ts";
 import { findLlamaServer, installLlama, installedBuilds, latestBuildTag, serverState } from "../runtime/llamacpp.ts";
 import { ollamaAvailable } from "../runtime/ollama.ts";
 import { askSecret, c, confirm, fail, progressBar, table } from "./ui.ts";
 
+const EXTRA: ExtraEngine[] = ["omni", "shimmy", "python"];
+const isExtra = (s?: string): s is ExtraEngine => EXTRA.includes(s as ExtraEngine);
+
 export async function runtimeCommand(argv: string[]) {
   const [cmd, ...rest] = argv;
+  if ((cmd === "install" || cmd === "update") && isExtra(rest[0])) {
+    const bar = progressBar();
+    const bin = await installEngine(rest[0], { onProgress: (d, t) => bar.update(rest[0], d, t ?? 0), onLine: (l) => console.log(c.dim(l)) });
+    bar.end();
+    return console.log(`${c.green("installed")} ${rest[0]}  ${c.dim(bin)}`);
+  }
+  if (cmd === "rm" && isExtra(rest[0])) {
+    await stopEngine(rest[0]);
+    removeEngine(rest[0]);
+    return console.log(`removed LvW's ${rest[0]}`);
+  }
   switch (cmd) {
     case "install": {
       const variant = rest.find((a) => a.startsWith("--variant="))?.split("=")[1];
@@ -40,8 +55,39 @@ export async function runtimeCommand(argv: string[]) {
       console.log(`llama-server  ${bin ? c.green(bin) : c.yellow("not installed (lvw runtime install)")}`);
       console.log(`running       ${s ? `${s.modelName} on :${s.port} (pid ${s.pid})` : c.dim("no")}`);
       console.log(`ollama        ${(await ollamaAvailable()) ? c.green(loadConfig().ollamaUrl) : c.dim("not running")}`);
+      for (const e of EXTRA) {
+        const bin = findEngine(e);
+        const run = engineRunning(e);
+        console.log(`${e.padEnd(14)}${bin ? c.green(bin) : c.dim(`not installed (lvw runtime install ${e})`)}${run ? `  running on :${run.port}` : ""}`);
+      }
     }
   }
+}
+
+export async function engineCommand(argv: string[]) {
+  const [cmd, name] = argv;
+  if (cmd === "use") {
+    if (!CHAT_ENGINES.includes(name as ChatEngine)) fail(`lvw engine use ${CHAT_ENGINES.join("|")}`);
+    if (name !== "llama" && !findEngine(name as ExtraEngine)) console.log(c.yellow(`${name} isn't installed yet: lvw runtime install ${name}`));
+    setConfigValue("engine", JSON.stringify(name));
+    return console.log(`${c.green("ok")} downloaded models now run on ${name}`);
+  }
+  const current = loadConfig().engine;
+  const about: Record<ChatEngine, string> = {
+    llama: "llama.cpp's llama-server",
+    omni: "omni.cpp: GGUF and ONNX, MLX on Apple silicon",
+    shimmy: `shimmy ${SHIMMY_TAG} (Rust); tested by its authors on Qwen3 and Llama 3.2`,
+    python: `Python: ${loadConfig().engines.python.backend === "omni" ? "omni.cpp's binding" : "llama-cpp-python"}, faster-whisper for speech`,
+  };
+  table(
+    CHAT_ENGINES.map((e) => [
+      e === current ? c.green("*") : " ",
+      e,
+      e === "llama" ? (findLlamaServer() ? "installed" : "not installed") : findEngine(e) ? "installed" : "not installed",
+      about[e],
+    ]),
+  );
+  console.log(c.dim("lvw engine use <name> switches; omni:<model>, shimmy:<model> or py:<model> picks one for a single model."));
 }
 
 export async function loginCommand(argv: string[], logout = false) {
@@ -77,6 +123,11 @@ export async function doctorCommand() {
   check("memory", true, formatBytes(totalmem()));
   const bin = findLlamaServer();
   check("llama-server", bin ? true : "warn", bin ?? "missing: lvw runtime install");
+  for (const e of EXTRA) {
+    const at = findEngine(e);
+    check(e, at ? true : loadConfig().engine === e ? false : "warn", at ?? `not installed (optional): lvw runtime install ${e}`);
+  }
+  check("engine", true, loadConfig().engine);
   check("ollama", (await ollamaAvailable()) ? true : "warn", (await ollamaAvailable()) ? loadConfig().ollamaUrl : "not running (optional)");
   check("models", listModels().length ? true : "warn", `${listModels().length} downloaded`);
   check("default model", loadConfig().model ? true : "warn", loadConfig().model ?? "none: lvw model use <name>");

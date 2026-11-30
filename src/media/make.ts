@@ -12,6 +12,8 @@ import { make3d, makeMusic, sidecarInstalled } from "./sidecar.ts";
 import { findAudioCpp, installAudioCpp, makeYue2 } from "./audiocpp.ts";
 import { idolInstalled, installIdol, makeIdol, stopIdol } from "./idol.ts";
 import { findWhisperServer, installWhisper, stopWhisper, whisperTranscribe } from "./whispercpp.ts";
+import { fasterWhisperTranscribe, omniImage, omniSpeak, omniTranscribe, stopOmniMedia } from "./omnimedia.ts";
+import { findEngine, installEngine } from "../runtime/engines.ts";
 import { extOf, installedMedia, listInstalledMedia, mediaModelDir, removeInstalled, saveInstalled, saveOutput, type MediaOutput } from "./store.ts";
 
 export interface MakeRequest {
@@ -62,6 +64,8 @@ function engineReady(e: MediaEntry): boolean {
   if (e.engine === "whispercpp") return Boolean(installedMedia(e.id) && findWhisperServer());
   if (e.engine === "audiocpp") return Boolean(installedMedia(e.id) && findAudioCpp());
   if (e.engine === "idol") return Boolean(installedMedia(e.id) && idolInstalled());
+  if (e.engine === "omni") return Boolean(installedMedia(e.id) && findEngine("omni"));
+  if (e.engine === "faster-whisper") return Boolean(installedMedia(e.id) && findEngine("python"));
   return sidecarInstalled(e.engine === "triposr" ? "3d" : "music");
 }
 
@@ -98,6 +102,7 @@ function noEngine(kind: MediaKind): Error {
   return new Error(`Nothing is set up to make ${kind}. ${how}, or add a hosted fallback (\`lvw login openai\` / \`lvw login replicate\` and media.api in the config).`);
 }
 
+const dirOf = (file: string) => file.slice(0, file.lastIndexOf("/"));
 const sdProgress = (cb?: (p: MakeProgress) => void) => (p: SdProgress) => cb?.({ status: p.status, step: p.step, total: p.total, preview: p.preview });
 
 /** Make one piece of media and save it under ~/.lvw/media. */
@@ -119,6 +124,28 @@ export async function make(req: MakeRequest, opts: MakeOptions = {}): Promise<Me
 
   const entry = await pick(kind, req.model);
   const meta: Record<string, unknown> = { prompt: req.prompt, model: entry?.id ?? "api", seed: req.seed };
+
+  if (entry?.engine === "omni" || entry?.engine === "faster-whisper") {
+    const files = installed(entry).files;
+    if (kind === "transcribe") {
+      const wav = await toWav(req.audio!);
+      const text =
+        entry.engine === "omni"
+          ? await omniTranscribe(files.model, wav, { language: req.language, signal: opts.signal, onStatus: say })
+          : await fasterWhisperTranscribe(dirOf(files.model), wav, { language: req.language, signal: opts.signal, onStatus: say });
+      return saveOutput("transcribe", new TextEncoder().encode(text), ".txt", { ...meta, language: req.language }, text);
+    }
+    if (kind === "speech") {
+      const wav = await omniSpeak(files.model, files.mmproj, req.prompt!, { voice: req.voice, signal: opts.signal, onStatus: say });
+      return saveOutput("speech", wav, ".wav", { ...meta, voice: req.voice });
+    }
+    if (kind === "image") {
+      const png = await omniImage(files.model, { prompt: req.prompt!, width: req.width, height: req.height, steps: req.steps ?? entry.defaults?.steps, seed: req.seed, negative: req.negative }, { signal: opts.signal, onStatus: say });
+      Object.assign(meta, { width: req.width ?? 512, height: req.height ?? 512 });
+      return saveOutput("image", png, ".png", meta);
+    }
+    throw new Error(`${entry.name} can't make ${kind}.`);
+  }
 
   if (kind === "image" || kind === "video") {
     if (entry) {
@@ -226,6 +253,11 @@ export async function pullMedia(id: string, opts: { signal?: AbortSignal; onEven
     await installAudioCpp((done, total) => opts.onEvent?.({ type: "progress", file: "audio.cpp", done, total: total ?? 0 }));
   }
   if (e.engine === "idol" && !idolInstalled()) await installIdol(say);
+  if (e.engine === "omni" && !findEngine("omni")) {
+    say("Downloading omni.cpp…");
+    await installEngine("omni", { onProgress: (done, total) => opts.onEvent?.({ type: "progress", file: "omni", done, total: total ?? 0 }) });
+  }
+  if (e.engine === "faster-whisper" && !findEngine("python")) await installEngine("python", { onLine: say });
   const dir = mediaModelDir(e.id);
   const files: Record<string, string> = {};
   const plan: { flag: string; file: Awaited<ReturnType<typeof listHfFiles>>[number] }[] = [];
@@ -264,6 +296,7 @@ export async function removeMedia(id: string) {
     return true;
   }
   if (e?.engine === "whispercpp") await stopWhisper();
+  if (e?.engine === "omni" || e?.engine === "faster-whisper") await stopOmniMedia();
   if (e?.engine === "idol") await stopIdol();
   const { sdState, stopSd } = await import("./sdcpp.ts");
   if (sdState()?.modelId === id) await stopSd();

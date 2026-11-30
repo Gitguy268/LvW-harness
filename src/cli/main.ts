@@ -6,7 +6,8 @@ const HELP = `${c.bold("lvw")}: LvW-harness ${pkg.version}, a local-first agent 
 
 ${c.bold("Models")}
   lvw model search|info|pull|ls|rm|du|gc|run|stop|use   download, run and remove models
-  lvw runtime [install|update|rm]                         llama.cpp runtime
+  lvw runtime [install|update|rm] [omni|shimmy|python]   engines: llama.cpp (default), omni.cpp, shimmy (Rust), Python
+  lvw engine [use llama|omni|shimmy|python]             which engine runs downloaded models (or omni:<model> per model)
   lvw login|logout hf|gh|gl|telegram|openai|replicate   tokens for gated models, the Telegram bot and media APIs
 
 ${c.bold("Media")}
@@ -57,6 +58,9 @@ async function main(argv: string[]) {
       return (await import("./media.ts")).transcribeCommand(rest);
     case "runtime":
       return (await import("./system.ts")).runtimeCommand(rest);
+    case "engine":
+    case "engines":
+      return (await import("./system.ts")).engineCommand(rest);
     case "login":
       return (await import("./system.ts")).loginCommand(rest);
     case "logout":

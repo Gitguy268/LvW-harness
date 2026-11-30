@@ -8,6 +8,7 @@ LvW-harness is MIT licensed (see [LICENSE](LICENSE)). It builds on the work belo
 |---|---|---|---|
 | [@earendil-works/pi-ai, pi-agent-core, pi-tui, pi-mcp, pi-telemetry](https://github.com/earendil-works/pi) | 1.4.0 | MIT | model providers, the agent loop, the terminal UI, the MCP client |
 | [playwright-core](https://github.com/microsoft/playwright) | 1.64.1 | Apache-2.0 | the browser tools |
+| [@pydantic/monty](https://github.com/pydantic/monty) | 1.7.0 | MIT (with Python-2.0.1 and Apache-2.0 parts) | the sandboxed `python` tool |
 
 Development dependencies used only to build the web UI that runs in the browser (`bun run build:webui`): [just-bash](https://github.com/vercel-labs/just-bash) 3.6.0 (Apache-2.0, with its own dependencies under MIT, ISC, BSD and Apache-2.0 licences), [@wllama/wllama](https://github.com/ngxson/wllama) 3.13.0 (MIT), [hash-wasm](https://github.com/Daninet/hash-wasm) 4.13.0 (MIT), [yaml](https://github.com/eemeli/yaml) 2.9.1 (ISC) and [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) 0.1.7 (MIT).
 
@@ -39,6 +40,9 @@ Copied into `skills/`, each folder with its original `LICENSE`. Unchanged except
 | Software | Licence | When |
 |---|---|---|
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` | MIT | `lvw runtime install`, and baked into the Docker image |
+| [omni.cpp](https://github.com/Gitguy268/omni.cpp) (rolling `latest` release; on macOS with [MLX](https://github.com/ml-explore/mlx), MIT) | MIT | `lvw runtime install omni`, or `lvw media pull` for an omni media model; checked against the sha256 digest GitHub publishes |
+| [shimmy](https://github.com/Michael-A-Kuykendall/shimmy) v2.6.7 release build | Apache-2.0 | `lvw runtime install shimmy`; checked against the sha256 digest GitHub publishes |
+| [llama-cpp-python](https://github.com/abetlen/llama-cpp-python) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (with [CTranslate2](https://github.com/OpenNMT/CTranslate2), MIT) | MIT | `lvw runtime install python`, in a uv-made venv; run by LvW's own `src/runtime/pyengine.py` |
 | [Ollama](https://github.com/ollama/ollama) | MIT | optional; LvW talks to a running Ollama |
 | Impeccable's detection engine | Apache-2.0 | when the `impeccable` skill first runs; its launcher checks the download against a checksum list |
 | [wshobson/agents](https://github.com/wshobson/agents) plugins | MIT | `lvw skill add gh:wshobson/agents/plugins/<name>` |
@@ -50,7 +54,7 @@ Copied into `skills/`, each folder with its original `LICENSE`. Unchanged except
 | [PyTorch](https://pytorch.org), [transformers](https://github.com/huggingface/transformers), [trimesh](https://github.com/mikedh/trimesh), [PyMCubes](https://github.com/pmneila/PyMCubes) | BSD-3-Clause, Apache-2.0, MIT, BSD-3-Clause | the 3D engine's venv |
 | [rembg](https://github.com/danielgatis/rembg) and its U²-Net weights | MIT, Apache-2.0 | the 3D engine's venv, for background removal |
 | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) code (tag `v0.1.8`) and weights | MIT | `lvw media install music`, with its own `uv sync` |
-| Media models (Z-Image-Turbo, Qwen3-4B text encoder, FLUX VAE via Comfy-Org, SD 1.5 GGUF, Wan 2.1 1.3B, UMT5-XXL GGUF, LFM3 Audio/Omni, Phonon) | Apache-2.0; SD 1.5: CreativeML OpenRAIL-M; LFM models: LFM Open License 1.0; Phonon voices: partly CC BY-NC 4.0 | `lvw media pull`; each licence is shown in `lvw media ls` |
+| Media models (Z-Image-Turbo, Qwen3-4B text encoder, FLUX VAE via Comfy-Org, SD 1.5 GGUF, Wan 2.1 1.3B, UMT5-XXL GGUF, LFM3 Audio/Omni, Phonon, Kokoro 82M GGUF, SD-Turbo GGUF, faster-whisper base.en) | Apache-2.0; SD 1.5: CreativeML OpenRAIL-M; LFM models: LFM Open License 1.0; Phonon voices: partly CC BY-NC 4.0; Kokoro: Apache-2.0; SD-Turbo: Stability AI non-commercial community licence; faster-whisper models: MIT | `lvw media pull`; each licence is shown in `lvw media ls` |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) `whisper-server` 1.9.5 | MIT | `lvw media install transcribe`: Homebrew's `whisper.cpp` on a Mac, else a pinned source build |
 | [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.5 release build | Apache-2.0 | `lvw media install music`; checked against the sha256 digest GitHub publishes |
 | [idol.cpp](https://github.com/TimeLordRaps/idol.cpp) v0.1.1 release package, the pinned [idol-sdk](https://github.com/speridlabs/idol-sdk), PyTorch and their Python dependencies | Apache-2.0 (idol.cpp), the others their own | `lvw media install 3d`, with its own `setup.sh` in a uv-made venv |
@@ -78,6 +82,7 @@ These projects inspired features that were written from scratch for LvW. No code
 | [openclaw](https://github.com/openclaw/openclaw) | MIT | talking to the agent from a messenger (the Telegram bot) |
 | [deer-flow](https://github.com/bytedance/deer-flow) | MIT | subagents with their own context, research mode |
 | [paperclip](https://github.com/paperclipai/paperclip) | MIT | task board, approvals, budgets, routines |
+| [eyez](https://github.com/tech-thinker/eyez) | GPL-3.0 | showing pictures inside the terminal (`lvw make image` draws the result in iTerm2, WezTerm, kitty and Ghostty) |
 | [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | MIT | "everything is a plugin" |
 | [open-design](https://github.com/nexu-io/open-design) | Apache-2.0 | sandboxed preview of HTML/SVG the agent makes |
 | [harness2](https://github.com/google-research/harness2) | Apache-2.0 | propose → probe → compose, used by `lvw improve` |

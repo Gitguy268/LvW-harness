@@ -3,6 +3,7 @@ import { isNoToolsError, isTransientError, MAX_RETRIES, RETRY_BASE_MS, sleep } f
 import { listAgents } from "../skills/skills.ts";
 import { offloadLargeOutput } from "../tools/offload.ts";
 import { todoTool } from "../tools/todo.ts";
+import { pythonTool } from "../tools/python.ts";
 import { Agent, type AgentEvent, type AgentMessage } from "@earendil-works/pi-agent-core";
 import { Type } from "@earendil-works/pi-ai";
 import { randomUUID } from "node:crypto";
@@ -166,6 +167,7 @@ export class Session {
 
     let tools: LvwTool[] = [...fsTools(ctx), ...shellTools(ctx), ...webTools(ctx), ...knowledgeTools(ctx), ...taskTools(ctx)];
     if (depth === 0) tools.push(subagentTool(ctx, opts), fanOutTool(ctx, opts), todoTool());
+    tools.push(pythonTool());
     tools.push(repoMapTool(ctx));
     // Each problem is reported once per process, not on every new chat.
     const warn: Warn = (msg) => {

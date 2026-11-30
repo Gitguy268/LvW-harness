@@ -35,6 +35,14 @@ export interface Config {
   server: { host: string; port: number; token?: string; webToken?: string; allowOrigins: string[] };
   /** visionPort: the second llama-server that runs visionModel. */
   llama: { port: number; ctx: number; args: string[]; binary?: string; visionPort: number };
+  /** What runs downloaded GGUF chat models: llama.cpp's llama-server, omni.cpp, shimmy (Rust) or Python. */
+  engine: "llama" | "omni" | "shimmy" | "python";
+  /** backend (python): llama-cpp is llama-cpp-python; omni is omni.cpp's Python binding. */
+  engines: {
+    omni: { port: number; args: string[]; binary?: string };
+    shimmy: { port: number; args: string[]; binary?: string };
+    python: { port: number; args: string[]; binary?: string; backend: "llama-cpp" | "omni" };
+  };
   ollamaUrl: string;
   /** Context window the Ollama server gives a model. Compaction and offloading are sized from it. */
   ollamaCtx: number;
@@ -55,6 +63,9 @@ export interface MediaConfig {
   musicPort: number;
   whisperPort: number;
   idolPort: number;
+  /** omni serve for media models, and the Python engine with faster-whisper. */
+  omniPort: number;
+  pyWhisperPort: number;
   /** Path to whisper-server, audiocpp_cli if you built them yourself. */
   whisperServer?: string;
   audiocpp?: string;
@@ -82,6 +93,12 @@ export const DEFAULTS: Config = {
   critic: { enabled: false },
   server: { host: "127.0.0.1", port: 7878, allowOrigins: ["https://gitguy268.github.io"] },
   llama: { port: 7879, ctx: 16384, args: [], visionPort: 7885 },
+  engine: "llama",
+  engines: {
+    omni: { port: 7886, args: [] },
+    shimmy: { port: 7887, args: [] },
+    python: { port: 7888, args: [], backend: "llama-cpp" },
+  },
   ollamaUrl: process.env.OLLAMA_HOST ? normalizeOllama(process.env.OLLAMA_HOST) : "http://127.0.0.1:11434",
   ollamaCtx: 32768,
   minFreeGB: 2,
@@ -89,7 +106,7 @@ export const DEFAULTS: Config = {
   budgets: { maxTurns: 40, maxTokens: 400_000 },
   mcpServers: {},
   telegram: { allowedChatIds: [] },
-  media: { sdPort: 7880, threeDPort: 7881, musicPort: 7882, whisperPort: 7883, idolPort: 7884, sdArgs: [], defaults: {}, api: {} },
+  media: { sdPort: 7880, threeDPort: 7881, musicPort: 7882, whisperPort: 7883, idolPort: 7884, omniPort: 7889, pyWhisperPort: 7890, sdArgs: [], defaults: {}, api: {} },
 };
 
 function normalizeOllama(host: string) {
