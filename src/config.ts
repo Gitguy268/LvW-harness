@@ -36,12 +36,18 @@ export interface Config {
   /** visionPort: the second llama-server that runs visionModel. */
   llama: { port: number; ctx: number; args: string[]; binary?: string; visionPort: number };
   /** What runs downloaded GGUF chat models: llama.cpp's llama-server, omni.cpp, shimmy (Rust) or Python. */
-  engine: "llama" | "omni" | "shimmy" | "python";
+  engine: "llama" | "omni" | "shimmy" | "python" | "colibri" | "mistralrs" | "strata" | "exo" | "kt";
   /** backend (python): llama-cpp is llama-cpp-python; omni is omni.cpp's Python binding. */
   engines: {
     omni: { port: number; args: string[]; binary?: string };
     shimmy: { port: number; args: string[]; binary?: string };
-    python: { port: number; args: string[]; binary?: string; backend: "llama-cpp" | "omni" };
+    python: { port: number; args: string[]; binary?: string; backend: "llama-cpp" | "omni" | "airllm" };
+    colibri: { port: number; args: string[]; binary?: string };
+    mistralrs: { port: number; args: string[]; binary?: string };
+    /** Engines with their own catalog: `model` is one of the ids their /v1/models lists. */
+    strata: { port: number; args: string[]; binary?: string; model?: string };
+    exo: { baseUrl: string; model?: string };
+    kt: { baseUrl: string; model?: string };
   };
   ollamaUrl: string;
   /** Context window the Ollama server gives a model. Compaction and offloading are sized from it. */
@@ -98,6 +104,11 @@ export const DEFAULTS: Config = {
     omni: { port: 7886, args: [] },
     shimmy: { port: 7887, args: [] },
     python: { port: 7888, args: [], backend: "llama-cpp" },
+    colibri: { port: 7891, args: [] },
+    mistralrs: { port: 7892, args: [] },
+    strata: { port: 7893, args: [] },
+    exo: { baseUrl: "http://127.0.0.1:52415" },
+    kt: { baseUrl: "http://127.0.0.1:30000" },
   },
   ollamaUrl: process.env.OLLAMA_HOST ? normalizeOllama(process.env.OLLAMA_HOST) : "http://127.0.0.1:11434",
   ollamaCtx: 32768,

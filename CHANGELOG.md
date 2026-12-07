@@ -10,6 +10,7 @@ First version.
 - `lvw runtime install|update|rm` downloads the prebuilt `llama-server`.
 - Default models: K2-Horizon 4x0.9B MoE heretic for chat, LFM3-VL 2B heretic for pictures, Whisper large-v3-turbo q4_1 on whisper.cpp, Yue2-3B on audio.cpp, and Idol on idol.cpp. A second llama-server answers turns with a picture when the chat model can't see.
 - GGUF pulls bring the repo's vision projector along.
+- More engines: colibri 2.4.0 and mistral.rs 0.9.5 (`lvw runtime install colibri|mistralrs`, sha256 pinned in code), AirLLM as a Python engine backend, and Strata, exo and ktransformers, which run their own models (`strata:<id>`, `exo:<id>`, `kt:<id>`).
 
 ### Agent
 
