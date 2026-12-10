@@ -4,6 +4,11 @@
 
 First version.
 
+### Commands from plain requests
+
+- `lvw cmd "<request>"` turns a plain English or Dutch request into one command for skyhold, needle, container, text, pakket, rclone, ffmpeg, git, tar, fd or rg, using LvW-CLI-Copilot-2B on its own llama-server slot (port 7891). Each answer is checked against the tools' flag lists, with up to three resamples. It always asks before running.
+- The agent gets an `nl2cmd` tool when that model is downloaded. The tool only suggests; `bash` still runs the command.
+
 ### Models
 
 - `lvw model search|info|pull|ls|rm|du|gc|run|stop|use` for Hugging Face, GitHub and GitLab releases, direct URLs and Ollama, with resumable downloads, sha256 checks, disk-space checks and RAM estimates.

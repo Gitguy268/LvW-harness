@@ -19,6 +19,8 @@ export interface Config {
   model?: string;
   /** Answers turns that carry a picture when the chat model can't see (a registry name with an mmproj). */
   visionModel?: string;
+  /** Turns requests into commands for `lvw cmd` and the nl2cmd tool (a registry name; default LvW-CLI-Copilot). */
+  nl2cmdModel?: string;
   /** The mode new chats start in. */
   mode: AgentMode;
   /** A model pinned to a mode (Kilo-style sticky models). architect.model plans, architect.editor carries out. */
@@ -33,8 +35,8 @@ export interface Config {
   sandboxNetwork: "none" | "bridge";
   /** allowOrigins: web pages (like the LvW web UI on GitHub Pages) that may connect with the token. */
   server: { host: string; port: number; token?: string; webToken?: string; allowOrigins: string[] };
-  /** visionPort: the second llama-server that runs visionModel. */
-  llama: { port: number; ctx: number; args: string[]; binary?: string; visionPort: number };
+  /** visionPort: the second llama-server that runs visionModel; nl2cmdPort: the one that runs nl2cmdModel. */
+  llama: { port: number; ctx: number; args: string[]; binary?: string; visionPort: number; nl2cmdPort: number };
   /** What runs downloaded GGUF chat models: llama.cpp's llama-server, omni.cpp, shimmy (Rust) or Python. */
   engine: "llama" | "omni" | "shimmy" | "python";
   /** backend (python): llama-cpp is llama-cpp-python; omni is omni.cpp's Python binding. */
@@ -92,7 +94,7 @@ export const DEFAULTS: Config = {
   checks: { auto: true, maxRounds: 3 },
   critic: { enabled: false },
   server: { host: "127.0.0.1", port: 7878, allowOrigins: ["https://gitguy268.github.io"] },
-  llama: { port: 7879, ctx: 16384, args: [], visionPort: 7885 },
+  llama: { port: 7879, ctx: 16384, args: [], visionPort: 7885, nl2cmdPort: 7891 },
   engine: "llama",
   engines: {
     omni: { port: 7886, args: [] },

@@ -194,6 +194,25 @@ lvw research "how do llama.cpp quant types compare?"
 | Budgets | 40 turns and 400k tokens per run by default (`budgets` in the config, `--max-turns`) |
 
 <details>
+<summary><b>Commands from plain requests (<code>lvw cmd</code>)</b></summary>
+
+```text
+$ lvw model pull hf:Lucasgitguy-co/LvW-CLI-Copilot-2B-GGUF:Q8_0   # once, 2 GB
+$ lvw cmd "back up ~/Photos to my skyhold vault"
+skyhold add ~/Photos && skyhold push
+Flags checked.
+ Run it?  [y/N]
+$ lvw cmd --json "zoek naar TODO in alle python-bestanden"
+{"command":"rg -t py 'TODO'","errors":[],"tries":1}
+```
+
+[LvW-CLI-Copilot-2B](https://huggingface.co/Lucasgitguy-co/LvW-CLI-Copilot-2B) turns a request in English or Dutch into one command for skyhold, needle, container, text, pakket, rclone, ffmpeg, git, tar, fd or rg. Every answer is checked against the real flag lists of those tools (`src/nl2cmd/schemas.json`, from [cli-copilot](https://github.com/Gitguy268/cli-copilot)). If the first answer fails, LvW samples up to three more and keeps the first that passes. A command that never passes is shown with its problems and isn't run. `lvw cmd` always asks before it runs anything, including commands that only read.
+
+The model runs on its own llama-server (port 7891), so your chat model stays loaded. Once it's downloaded, the agent also gets an `nl2cmd` tool. That tool only suggests a command: running it still goes through `bash` and its approvals. Set `nl2cmdModel` in the config to use another model.
+
+</details>
+
+<details>
 <summary><b>Modes, checkpoints, the test loop, recipes and the critic</b></summary>
 
 ```sh
@@ -358,6 +377,7 @@ Agent
   lvw recipe ls|new|add|show|rm|run <name> [-p k=v]     shareable YAML task recipes
   lvw undo [id]   lvw checkpoints [--diff id]           roll back what the agent changed
   lvw research "<question>"                             deep research report
+  lvw cmd "<request>" [--json]                          one checked command for your CLI tools, asks before running
   lvw serve [--host h] [--port p] [--allow-web]         web UI and API (default 127.0.0.1:7878)
   lvw telegram                                          talk to LvW from Telegram
   lvw improve "<task>" [--name p]                       experimental: tune a prompt profile (--profile p)
@@ -374,7 +394,7 @@ Setup
   lvw setup [--yes]   lvw doctor   lvw config [get|set|path]   lvw version
 ```
 
-Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885, omni 7886, shimmy 7887, Python engine 7888, omni media 7889, faster-whisper 7890.
+Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885, omni 7886, shimmy 7887, Python engine 7888, omni media 7889, faster-whisper 7890, command model 7891.
 
 ## Limits
 
