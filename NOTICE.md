@@ -42,6 +42,10 @@ Copied into `skills/`, each folder with its original `LICENSE`. Unchanged except
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` | MIT | `lvw runtime install`, and baked into the Docker image |
 | [omni.cpp](https://github.com/Gitguy268/omni.cpp) (rolling `latest` release; on macOS with [MLX](https://github.com/ml-explore/mlx), MIT) | MIT | `lvw runtime install omni`, or `lvw media pull` for an omni media model; checked against the sha256 digest GitHub publishes |
 | [shimmy](https://github.com/Michael-A-Kuykendall/shimmy) v2.6.7 release build | Apache-2.0 | `lvw runtime install shimmy`; checked against the sha256 digest GitHub publishes |
+| [colibri](https://github.com/JustVugg/colibri) v2.4.0 release build | Apache-2.0 | `lvw runtime install colibri`; checked against a sha256 pinned in `src/runtime/engines.ts` |
+| [mistral.rs](https://github.com/EricLBuehler/mistral.rs) v0.9.5 release build | MIT | `lvw runtime install mistralrs`; checked against a sha256 pinned in `src/runtime/engines.ts` |
+| [AirLLM](https://github.com/lyogavin/airllm) (and on macOS [MLX](https://github.com/ml-explore/mlx), MIT) | Apache-2.0 | `lvw runtime install python` when `engines.python.backend` is `airllm` |
+| [Strata](https://github.com/Niko1221/Strata), [exo](https://github.com/exo-explore/exo), [ktransformers](https://github.com/kvcache-ai/ktransformers) | MIT, Apache-2.0, Apache-2.0 | not downloaded by LvW: it starts a Strata you installed, or connects to exo and ktransformers servers you run |
 | [llama-cpp-python](https://github.com/abetlen/llama-cpp-python) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (with [CTranslate2](https://github.com/OpenNMT/CTranslate2), MIT) | MIT | `lvw runtime install python`, in a uv-made venv; run by LvW's own `src/runtime/pyengine.py` |
 | [Ollama](https://github.com/ollama/ollama) | MIT | optional; LvW talks to a running Ollama |
 | Impeccable's detection engine | Apache-2.0 | when the `impeccable` skill first runs; its launcher checks the download against a checksum list |

@@ -105,12 +105,20 @@ Downloaded GGUF models run on llama.cpp's `llama-server` unless you choose anoth
 | `llama` | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` (C++) | `lvw runtime install` | 7879 |
 | `omni` | [omni.cpp](https://github.com/Gitguy268/omni.cpp) (C++). Llama and Qwen models run on Apple's MLX on Apple silicon, which reads long prompts faster | `lvw runtime install omni` | 7886 |
 | `shimmy` | [shimmy](https://github.com/Michael-A-Kuykendall/shimmy) (Rust). Its authors test it on Qwen3 and Llama 3.2 only | `lvw runtime install shimmy` | 7887 |
-| `python` | LvW's `pyengine.py` with [llama-cpp-python](https://github.com/abetlen/llama-cpp-python), or omni's Python binding (`engines.python.backend omni`) | `lvw runtime install python` (needs [uv](https://docs.astral.sh/uv/)) | 7888 |
+| `python` | LvW's `pyengine.py` with [llama-cpp-python](https://github.com/abetlen/llama-cpp-python), omni's Python binding (`engines.python.backend omni`), or [AirLLM](https://github.com/lyogavin/airllm) (`engines.python.backend airllm`), which runs a safetensors model one layer at a time so it can be bigger than memory. On macOS AirLLM takes Llama-style models only | `lvw runtime install python` (needs [uv](https://docs.astral.sh/uv/)) | 7888 |
+| `colibri` | [colibri](https://github.com/JustVugg/colibri) v2.4.0, made for very large MoE GGUFs streamed from disk. Its `coli` launcher needs Python 3, and on macOS `brew install libomp` | `lvw runtime install colibri` | 7891 |
+| `mistralrs` | [mistral.rs](https://github.com/EricLBuehler/mistral.rs) v0.9.5 (Rust), one binary | `lvw runtime install mistralrs` | 7892 |
+| `strata` | [Strata](https://github.com/Niko1221/Strata) runs only its own Qwen packs (the smallest is tens of GB). LvW starts the `strata` you installed and never downloads a pack for you | its own installer | 7893 |
+| `exo` | [exo](https://github.com/exo-explore/exo) runs its own MLX models, split across your devices. LvW connects to the exo app | the exo app | 52415 |
+| `kt` | [ktransformers](https://github.com/kvcache-ai/ktransformers), for Linux with an NVIDIA GPU. LvW connects to its server | its own setup | 30000 |
+
+colibri and mistral.rs downloads are checked against sha256 sums pinned in LvW's code, and every engine LvW starts listens on 127.0.0.1 only. Strata, exo and ktransformers never get a model file from LvW: pick one of their own models by id.
 
 ```sh
 lvw engine                      # the engines, which are installed, which one is used
 lvw engine use omni             # every downloaded model now runs on omni
 lvw chat --model shimmy:qwen3   # one model on one engine, whatever the default
+lvw chat --model strata:<id>    # an engine with its own models; `lvw engine use exo` + engines.exo.model works too
 ```
 
 The web UI's Settings page has the same choice. Ollama models (`ollama:<name>`) and hosted ones are not affected.
@@ -374,7 +382,7 @@ Setup
   lvw setup [--yes]   lvw doctor   lvw config [get|set|path]   lvw version
 ```
 
-Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885, omni 7886, shimmy 7887, Python engine 7888, omni media 7889, faster-whisper 7890.
+Data lives in `~/.lvw` (set `LVW_HOME` to move it). Ports: web UI 7878, llama-server 7879, sd-server 7880, 3D 7881, music 7882, whisper-server 7883, idol.cpp 7884, vision llama-server 7885, omni 7886, shimmy 7887, Python engine 7888, omni media 7889, faster-whisper 7890, colibri 7891, mistral.rs 7892, Strata 7893.
 
 ## Limits
 
@@ -394,6 +402,7 @@ What I've run for real so far, all on an Apple-silicon Mac:
 | Whisper large-v3-turbo through Homebrew's `whisper-server` | Yue2 on audio.cpp, and Idol on idol.cpp (I don't have access to its gated encoders) |
 | The LFM3-VL vision slot answering a picture next to a text-only chat model | Linux and Windows |
 | Agent turns with Qwen3 0.6B on each engine (omni with MLX, shimmy 2.6.7, Python with llama-cpp-python); transcription on omni (Whisper tiny.en) and faster-whisper (base.en); Kokoro speech on omni; SD-Turbo pictures on omni; the `python` sandbox tool | The Python engine's omni backend, shimmy on models other than Qwen3, the omni engines on Linux and in the Docker image (they need omni's Linux arm64 build, which comes with the next omni release) |
+| Qwen3 0.6B on colibri 2.4.0 and mistral.rs 0.9.5, installed by LvW from their pinned downloads, both on 127.0.0.1 only; SmolLM2-135M on the Python engine's AirLLM backend (macOS, MLX) | Strata serving (its smallest pack is 68 GB; install and `--plan` only, the rest is a mock server), exo and ktransformers (mock servers only), colibri on the big MoE models it is made for, AirLLM on Linux, these engines on Linux and Windows |
 | `lvw serve --allow-web` with the browser web UI connected, including the harness's pictures and previews | Hosted models and media fallbacks with real keys, on the desktop or in the browser |
 | In the browser (Playwright's Chromium with WebGPU): cross-origin isolation on a plain static server, every page, Hugging Face downloads with SHA-256 checks, GitHub and GitLab repo files, the error for a GitHub release file, adding a GGUF from disk, SmolLM2 chat, K2-Horizon Q4_K_M writing a file, checkpoint and undo, the just-bash shell, recipes | The browser's vision and Whisper steps inside the full app (separate test pages for both worked; the full run ran out of memory), the 16k context default in the browser (those runs used 8k), a GitHub file stored in Git LFS, Firefox and Safari |
 

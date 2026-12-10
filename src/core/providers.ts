@@ -3,7 +3,7 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completio
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { loadConfig } from "../config.ts";
 import { findModel } from "../models/registry.ts";
-import { type ChatEngine, startEngine } from "../runtime/engines.ts";
+import { type ChatEngine, connectEngine, type FileEngine, isCatalogEngine, startEngine } from "../runtime/engines.ts";
 import { serverState, startServer } from "../runtime/llamacpp.ts";
 import { ollamaOpenAiUrl } from "../runtime/ollama.ts";
 
@@ -85,6 +85,7 @@ export interface ResolvedChatModel {
  */
 export async function resolveChatModel(ref = loadConfig().model, onStatus?: (s: string) => void): Promise<ResolvedChatModel> {
   const models = builtinModels();
+  if (!ref && isCatalogEngine(loadConfig().engine ?? "llama")) ref = "local";
   if (!ref) {
     const running = serverState();
     if (!running) throw new Error("No model chosen. Run `lvw setup`, or `lvw model use <name>` after pulling one.");
@@ -97,20 +98,31 @@ export async function resolveChatModel(ref = loadConfig().model, onStatus?: (s: 
     models.setProvider(createProvider({ id: "ollama", auth: keyless, models: [model], api: openAICompletionsApi() }));
     return { models, model, label: `${id} (Ollama)`, local: true, senses };
   }
-  // "omni:<name>", "shimmy:<name>", "py:<name>" or "llama:<name>" pick the engine for one model.
-  let engine: ChatEngine = loadConfig().engine ?? "llama";
-  const pinned = /^(omni|shimmy|py|python|llama):(.+)$/.exec(ref);
+  const names: Record<Exclude<ChatEngine, "llama">, string> = { omni: "omni.cpp", shimmy: "shimmy", python: "Python", colibri: "colibri", mistralrs: "mistral.rs", strata: "Strata", exo: "exo", kt: "ktransformers" };
+  // Strata, exo and ktransformers run only their own models: "strata:<id>", or the configured engine
+  // with the model id as the name (or engines.<name>.model).
+  const configured: ChatEngine = loadConfig().engine ?? "llama";
+  const own = /^(strata|exo|kt):(.+)$/.exec(ref);
+  if (own || (isCatalogEngine(configured) && (ref === "local" || !ref.includes(":")))) {
+    const e = (own ? own[1] : configured) as "strata" | "exo" | "kt";
+    const s = await connectEngine(e, own ? own[2] : ref === "local" ? undefined : ref, { onStatus });
+    const model = localModel("lvw-local", s.modelName, s.baseUrl, s.ctx, { sees: false, hears: false });
+    models.setProvider(createProvider({ id: "lvw-local", auth: keyless, models: [model], api: openAICompletionsApi() }));
+    return { models, model, label: `${s.modelName} (${names[e]})`, local: true, senses: { sees: false, hears: false } };
+  }
+  // "omni:<name>", "colibri:<name>", "py:<name>", "llama:<name>" … pick the engine for one model.
+  let engine: ChatEngine = configured;
+  const pinned = /^(omni|shimmy|py|python|llama|colibri|mistralrs):(.+)$/.exec(ref);
   if (pinned && findModel(pinned[2])) {
     engine = (pinned[1] === "py" ? "python" : pinned[1]) as ChatEngine;
     ref = pinned[2];
   }
   const record = ref === "local" ? undefined : findModel(ref);
   if (record && engine !== "llama") {
-    const s = await startEngine(engine, record, { onStatus });
+    const s = await startEngine(engine as FileEngine, record, { onStatus });
     const senses = { sees: s.sees, hears: s.hears };
     const model = localModel("lvw-local", s.modelName, s.baseUrl, s.ctx, senses);
     models.setProvider(createProvider({ id: "lvw-local", auth: keyless, models: [model], api: openAICompletionsApi() }));
-    const names = { omni: "omni.cpp", shimmy: "shimmy", python: "Python" };
     return { models, model, label: `${record.name} (${names[engine]})`, local: true, senses };
   }
   if (ref === "local" || record) {
@@ -127,7 +139,7 @@ export async function resolveChatModel(ref = loadConfig().model, onStatus?: (s: 
     const model = models.getModel(ref.slice(0, colon), ref.slice(colon + 1));
     if (model) return { models, model, label: `${model.name} (${model.provider})`, local: false, senses: { sees: model.input.includes("image"), hears: false } };
   }
-  throw new Error(`Unknown model "${ref}". Use a name from \`lvw model ls\` (optionally as omni:, shimmy:, py: or llama:<name>), ollama:<name>, or <provider>:<model-id> (e.g. anthropic:claude-sonnet-5-5 with ANTHROPIC_API_KEY set).`);
+  throw new Error(`Unknown model "${ref}". Use a name from \`lvw model ls\` (optionally as omni:, shimmy:, py:, colibri:, mistralrs: or llama:<name>), strata:<id>, exo:<id>, kt:<id>, ollama:<name>, or <provider>:<model-id> (e.g. anthropic:claude-sonnet-5-5 with ANTHROPIC_API_KEY set).`);
 }
 
 /**

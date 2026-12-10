@@ -40,6 +40,8 @@ export async function installRelease(opts: {
   root: string;
   /** Executables to mark runnable, by file name. */
   executables?: string[];
+  /** sha256 per asset name, pinned in code. When given, the asset must be listed and match it. */
+  pinned?: Record<string, string>;
   onProgress?: (done: number, total?: number) => void;
 }): Promise<string> {
   const token = getToken("gh");
@@ -50,8 +52,10 @@ export async function installRelease(opts: {
   const assets = ((await res.json()) as { assets: GhAsset[] }).assets;
   const asset = assets.find((a) => opts.pattern.test(a.name));
   if (!asset) throw new Error(`${opts.repo} ${opts.tag} has no download for this machine (looked for ${opts.pattern}).`);
-  const sha256 = asset.digest?.startsWith("sha256:") ? asset.digest.slice(7) : undefined;
-  if (!sha256) throw new Error(`GitHub gave no checksum for ${asset.name}; refusing to install it.`);
+  const reported = asset.digest?.startsWith("sha256:") ? asset.digest.slice(7) : undefined;
+  const sha256 = opts.pinned ? opts.pinned[asset.name] : reported;
+  if (!sha256) throw new Error(`No checksum for ${asset.name}; refusing to install it.`);
+  if (opts.pinned && reported && reported !== sha256) throw new Error(`${asset.name} on GitHub no longer matches the checksum pinned in LvW; refusing to install it.`);
   mkdirSync(opts.root, { recursive: true });
   const dest = join(opts.root, opts.tag);
   const archive = join(opts.root, asset.name);

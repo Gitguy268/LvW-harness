@@ -959,7 +959,7 @@ async function settingsPage(root) {
   const planner = modelInput(cfg.modes?.architect?.model, "Architect planner model");
   const editorM = modelInput(cfg.modes?.architect?.editor, "Architect editor model");
   const vision = modelInput(cfg.visionModel, "Vision model", "none: pictures go to the chat model");
-  const engineNames = { llama: "llama.cpp (llama-server)", omni: "omni.cpp (MLX on Apple silicon)", shimmy: "shimmy (Rust)", python: "Python (llama-cpp-python)" };
+  const engineNames = { llama: "llama.cpp (llama-server)", omni: "omni.cpp (MLX on Apple silicon)", shimmy: "shimmy (Rust)", python: "Python (llama-cpp-python, omni or AirLLM)", colibri: "colibri (big MoE from disk)", mistralrs: "mistral.rs (Rust)", strata: "Strata (its own models)", exo: "exo (its own models)", kt: "ktransformers (its own models, Linux + NVIDIA)" };
   const engineSel = h("select", { "aria-label": "Engine" }, Object.entries(engineNames).map(([id, label]) => h("option", { value: id, selected: id === (cfg.engine ?? "llama") }, cfg.engines && !cfg.engines[id] ? `${label}, not installed` : label)));
   const chkAuto = h("input", { type: "checkbox", checked: cfg.checks?.auto });
   const chkTest = h("input", { type: "text", class: "mono grow", value: cfg.checks?.test ?? "", placeholder: "found from package.json, go.mod, Cargo.toml, pyproject or Makefile", "aria-label": "Test command" });
@@ -998,7 +998,7 @@ async function settingsPage(root) {
       row("Architect edits with", editorM),
     ),
     h("h2", {}, "Engine"),
-    h("div", { class: "card" }, row("Runs downloaded models", engineSel), h("p", { class: "muted" }, "Install one with lvw runtime install omni, shimmy or python. A model name like omni:qwen3 picks the engine for that model only.")),
+    h("div", { class: "card" }, row("Runs downloaded models", engineSel), h("p", { class: "muted" }, "Install one with lvw runtime install omni, shimmy, python, colibri or mistralrs. A model name like omni:qwen3 picks the engine for that model only. Strata, exo and ktransformers run their own models: name one as strata:<id>.")),
     h("h2", {}, "Pictures"),
     h("div", { class: "card" }, row("Vision model", vision), h("p", { class: "muted" }, "Answers turns that carry a picture when the chat model can't see. LFM3-VL 2B is the suggested one.")),
     h("h2", {}, "Test and lint loop"),
