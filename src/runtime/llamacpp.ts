@@ -89,10 +89,16 @@ export interface ServerState {
   startedAt: number;
 }
 
-/** "main" runs the chat model; "vision" runs config.visionModel beside it on llama.visionPort. */
-export type Slot = "main" | "vision";
-const stateFile = (slot: Slot = "main") => join(ensureDirs().runtime, slot === "main" ? "llama-server.json" : "llama-server-vision.json");
-const slotPort = (slot: Slot) => (slot === "main" ? loadConfig().llama.port : loadConfig().llama.visionPort);
+/**
+ * "main" runs the chat model; "vision" runs config.visionModel beside it on llama.visionPort;
+ * "nl2cmd" runs the command model (`lvw cmd`) on llama.nl2cmdPort, so neither replaces the chat model.
+ */
+export type Slot = "main" | "vision" | "nl2cmd";
+const stateFile = (slot: Slot = "main") => join(ensureDirs().runtime, slot === "main" ? "llama-server.json" : `llama-server-${slot}.json`);
+const slotPort = (slot: Slot) => {
+  const l = loadConfig().llama;
+  return slot === "main" ? l.port : slot === "vision" ? l.visionPort : l.nl2cmdPort;
+};
 
 function alive(pid: number) {
   try {
@@ -150,7 +156,7 @@ export async function startServer(ref: string | ModelRecord, opts: { ctx?: numbe
   if (projector) args.push("--mmproj", modelPath(m, projector));
   args.push(...cfg.llama.args);
 
-  const log = join(ensureDirs().logs, slot === "main" ? "llama-server.log" : "llama-server-vision.log");
+  const log = join(ensureDirs().logs, slot === "main" ? "llama-server.log" : `llama-server-${slot}.log`);
   const fd = openSync(log, "w");
   const child = spawn(bin, args, { detached: true, stdio: ["ignore", fd, fd] });
   child.unref();

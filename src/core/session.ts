@@ -32,6 +32,7 @@ import { scrapeTools } from "../tools/scrape.ts";
 import { taskTools } from "../tools/orchestra.ts";
 import { shellTools } from "../tools/shell.ts";
 import { defineTool, type LvwTool, type ToolContext } from "../tools/tool.ts";
+import { nl2cmdTools } from "../tools/nl2cmd.ts";
 import { webTools } from "../tools/web.ts";
 import { decide, isReadOnlyCommand, summarize, type Asker } from "./permissions.ts";
 import { buildSystemPrompt, type Mode } from "./prompt.ts";
@@ -169,6 +170,7 @@ export class Session {
     if (depth === 0) tools.push(subagentTool(ctx, opts), fanOutTool(ctx, opts), todoTool());
     tools.push(pythonTool());
     tools.push(repoMapTool(ctx));
+    tools.push(...nl2cmdTools());
     // Each problem is reported once per process, not on every new chat.
     const warn: Warn = (msg) => {
       if (warned.has(msg)) return;

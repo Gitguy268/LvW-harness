@@ -35,6 +35,10 @@ Copied into `skills/`, each folder with its original `LICENSE`. Unchanged except
 | [hash-wasm](https://github.com/Daninet/hash-wasm), [yaml](https://github.com/eemeli/yaml), [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) | MIT, ISC, MIT | the static web UI: SHA-256 checks, recipe files, cross-origin isolation on GitHub Pages |
 | [@google/model-viewer](https://github.com/google/model-viewer) 4.4.0 (UMD build, includes [three.js](https://github.com/mrdoob/three.js), MIT, and [fflate](https://github.com/101arrowz/fflate), MIT) | Apache-2.0 | `src/web/vendor/model-viewer.min.js`, licence text in `src/web/vendor/model-viewer.LICENSE`; loaded only when a 3D result is shown |
 
+## Flag lists
+
+`src/nl2cmd/schemas.json` and `test/fixtures/nl2cmd-cases.json` come from [cli-copilot](https://github.com/Gitguy268/cli-copilot) (Apache-2.0, same author). The schema holds only flag names and whether each takes a value, read from the `--help` output of skyhold, needle, textarea-cli and pakket (MIT), container (Apache-2.0), rclone (MIT), fd (MIT/Apache-2.0), ripgrep (MIT/Unlicense), git (GPL-2.0), bsdtar (BSD-2-Clause) and FFmpeg (LGPL/GPL). No code or help text from those projects is included.
+
 ## Downloaded at run time (not part of this repository)
 
 | Software | Licence | When |
@@ -59,6 +63,7 @@ Copied into `skills/`, each folder with its original `LICENSE`. Unchanged except
 | [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.5 release build | Apache-2.0 | `lvw media install music`; checked against the sha256 digest GitHub publishes |
 | [idol.cpp](https://github.com/TimeLordRaps/idol.cpp) v0.1.1 release package, the pinned [idol-sdk](https://github.com/speridlabs/idol-sdk), PyTorch and their Python dependencies | Apache-2.0 (idol.cpp), the others their own | `lvw media install 3d`, with its own `setup.sh` in a uv-made venv |
 | Default models: K2-Horizon 4x0.9B MoE heretic GGUF, LFM3-VL 2B heretic GGUF, Whisper large-v3-turbo (oxide-lab, whisper.cpp files), Yue2-3B GGUF (audio-cpp), Idol-GGUF; Idol's DINOv3 and FLUX.2-dev encoders | Apache-2.0; LFM Open License v1.0; MIT; **CC-BY-NC-4.0**; Apache-2.0; the encoders are gated, under their own terms | `lvw setup`, `lvw media install`, or the web UI's Models page |
+| [LvW-CLI-Copilot-2B](https://huggingface.co/Lucasgitguy-co/LvW-CLI-Copilot-2B-GGUF) Q8_0, a fine-tune of Qwen3.5-2B | Apache-2.0 | `lvw model pull` for `lvw cmd` |
 | Models from Hugging Face, GitHub, GitLab or Ollama | each model's own licence | `lvw model pull` |
 
 ## Test files
