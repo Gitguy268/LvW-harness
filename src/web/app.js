@@ -200,7 +200,7 @@ function route() {
   for (const a of document.querySelectorAll(".sidebar a")) a.classList.toggle("active", a.dataset.page === name);
   cleanup();
   cleanup = () => {};
-  const page = pages[name] ?? chatPage;
+  const page = Object.hasOwn(pages, name) ? pages[name] : chatPage;
   page($("#page")).catch(fail);
 }
 
