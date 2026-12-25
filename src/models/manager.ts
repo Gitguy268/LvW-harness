@@ -214,6 +214,7 @@ export async function removeModel(ref: string, opts: { keepFiles?: boolean } = {
   const { serverState, stopServer } = await import("../runtime/llamacpp.ts");
   if (serverState()?.modelId === m.id) await stopServer();
   if (serverState("vision")?.modelId === m.id) await stopServer("vision");
+  if (serverState("nl2cmd")?.modelId === m.id) await stopServer("nl2cmd");
   const root = ensureDirs().models;
   const shared = new Set(listModels().filter((o) => o.id !== m.id && o.dir === m.dir).flatMap((o) => o.files));
   let freed = 0;

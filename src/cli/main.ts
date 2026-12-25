@@ -22,6 +22,7 @@ ${c.bold("Agent")}
   lvw recipe ls|new|add|show|rm|run <name> [-p k=v]     shareable YAML task recipes
   lvw undo [id]   lvw checkpoints [--diff id]           roll back what the agent changed
   lvw research "<question>"                             deep research report
+  lvw cmd "<request>" [--json]                          one checked command for your CLI tools, asks before running
   lvw serve [--host h] [--port p] [--allow-web]         web UI and API (default 127.0.0.1:7878); --allow-web lets the online web UI connect with a token
   lvw telegram                                          talk to LvW from Telegram
   lvw improve "<task>" [--name p]                       experimental: tune a prompt profile (--profile p)
@@ -75,6 +76,8 @@ async function main(argv: string[]) {
       return (await import("./chat.ts")).chatCommand(rest);
     case "run":
       return (await import("./run.ts")).runCommand(rest);
+    case "cmd":
+      return (await import("./nl2cmd.ts")).cmdCommand(rest);
     case "research":
       return (await import("./run.ts")).runCommand(rest, "research");
     case "serve":
