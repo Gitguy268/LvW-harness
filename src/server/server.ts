@@ -382,7 +382,8 @@ export function createServer(opts: ServeOptions) {
       "/api/settings": {
         GET: guard(() => {
           const cfg = loadConfig();
-          const installed = Object.fromEntries((["omni", "shimmy", "python"] as const).map((e) => [e, Boolean(findEngine(e))]));
+          // exo and ktransformers are only connected to, so they count as there.
+          const installed = Object.fromEntries(CHAT_ENGINES.filter((e) => e !== "llama").map((e) => [e, e === "exo" || e === "kt" || Boolean(findEngine(e))]));
           return json({ mode: cfg.mode, modes: cfg.modes, checks: cfg.checks, critic: cfg.critic, visionModel: cfg.visionModel ?? null, model: cfg.model ?? null, engine: cfg.engine, engines: { ...installed, llama: Boolean(findLlamaServer()) } });
         }),
         PUT: guard(async (req) => {

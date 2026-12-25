@@ -60,7 +60,7 @@ export function gitCheckpoints(cwd: string): CheckpointStore | undefined {
         else total += n;
       } catch {}
     }
-    if (huge.length) appendFileSync(join(gitDir, "info", "exclude"), huge.map((f) => "/" + f.replace(/([*?[\]!#])/g, "\\$1")).join("\n") + "\n");
+    if (huge.length) appendFileSync(join(gitDir, "info", "exclude"), huge.map((f) => "/" + f.replace(/([\\*?[\]!#])/g, "\\$1")).join("\n") + "\n");
     return !(tooBig = total > MAX_TOTAL);
   };
 

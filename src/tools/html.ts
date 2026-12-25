@@ -24,7 +24,7 @@ export function htmlToMarkdown(html: string, base?: string): { title: string; ma
       try {
         url = base ? new URL(href, base).toString() : href;
       } catch {}
-      return url.startsWith("javascript:") ? text : `[${text}](${url})`;
+      return /^\s*(javascript|data|vbscript):/i.test(url) ? text : `[${text}](${url})`;
     })
     .replace(/<li[^>]*>/gi, "\n- ")
     .replace(/<(br|hr)\s*\/?>/gi, "\n")
