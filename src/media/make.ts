@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { loadConfig } from "../config.ts";
 import { getToken } from "../credentials.ts";
 import { formatBytes, freeBytes } from "../models/disk.ts";
@@ -12,7 +13,7 @@ import { make3d, makeMusic, sidecarInstalled } from "./sidecar.ts";
 import { findAudioCpp, installAudioCpp, makeYue2 } from "./audiocpp.ts";
 import { idolInstalled, installIdol, makeIdol, stopIdol } from "./idol.ts";
 import { findWhisperServer, installWhisper, stopWhisper, whisperTranscribe } from "./whispercpp.ts";
-import { fasterWhisperTranscribe, omniImage, omniSpeak, omniTranscribe, stopOmniMedia } from "./omnimedia.ts";
+import { coremlEncoder, fasterWhisperTranscribe, omniImage, omniSpeak, omniTranscribe, stopOmniMedia, unpackEncoder, useAne } from "./omnimedia.ts";
 import { findEngine, installEngine } from "../runtime/engines.ts";
 import { extOf, installedMedia, listInstalledMedia, mediaModelDir, removeInstalled, saveInstalled, saveOutput, type MediaOutput } from "./store.ts";
 
@@ -262,6 +263,8 @@ export async function pullMedia(id: string, opts: { signal?: AbortSignal; onEven
   const files: Record<string, string> = {};
   const plan: { flag: string; file: Awaited<ReturnType<typeof listHfFiles>>[number] }[] = [];
   for (const [flag, spec] of Object.entries(e.components ?? {})) {
+    // Only for media.ane, and once: the zip is deleted after unpacking.
+    if (flag === "coreml" && (!useAne() || existsSync(coremlEncoder(`${dir}/${parseComponent(e.components!.model).path.split("/").pop()}`)))) continue;
     const { repo, path } = parseComponent(spec);
     say(`Looking up ${repo}…`);
     const file = (await listHfFiles(repo, "main")).find((f) => f.path === path);
@@ -276,7 +279,8 @@ export async function pullMedia(id: string, opts: { signal?: AbortSignal; onEven
     const name = file.path.split("/").pop()!;
     const dest = e.layout === "repo" ? `${dir}/${file.path}` : `${dir}/${name}`;
     await downloadFile(file, dest, { signal: opts.signal, onProgress: (done, total) => opts.onEvent?.({ type: "progress", file: name, done, total: total ?? file.size ?? 0 }) });
-    files[flag] = dest;
+    if (flag === "coreml") await unpackEncoder(dest, coremlEncoder(files.model));
+    else files[flag] = dest;
   }
   saveInstalled(e, files, need);
   return e;

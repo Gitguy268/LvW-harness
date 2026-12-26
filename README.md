@@ -147,6 +147,17 @@ lvw media ls                       # what is set up, with sizes and licences
 | 3D (picture to 3D, text to 3D) | [TripoSR](https://github.com/VAST-AI-Research/TripoSR) in a uv-made Python env | TripoSR (1.7 GB) | MIT |
 | Music and sound | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) in a uv-made Python env | ACE-Step 1.5 2B turbo (about 9 GB) | MIT |
 
+On an Apple silicon Mac, Whisper on omni can use the Neural Engine. It needs an extra file of 1.2 GB:
+
+```sh
+lvw config set media.ane true
+lvw runtime update omni                        # if omni was installed before 26 December 2026
+lvw media pull omni-whisper-large-v3-turbo     # the model, and its Neural Engine file
+lvw media use transcribe omni-whisper-large-v3-turbo
+```
+
+The first transcription takes longer, because macOS prepares the file. After that, 94 seconds of speech took 3.7 s instead of 6.5 s on an M4, with the same word error rate.
+
 In chat, the agent gets `generate_image`, `generate_video`, `speak`, `transcribe`, `generate_music` and `generate_3d` tools for each kind that is set up. Results show up inline in the web UI and come back as files in Telegram.
 
 You can attach, paste, drop or record pictures and voice notes in the web chat, or send them to the Telegram bot. A model that hears gets the audio itself; any other model gets a transcript.

@@ -1,10 +1,11 @@
 import { basename, dirname, join } from "node:path";
+import { arch, platform } from "node:os";
 import { loadConfig } from "../config.ts";
 import { findEngine } from "../runtime/engines.ts";
 import { paths } from "../paths.ts";
 import { startProc, stopProc } from "../runtime/proc.ts";
 import pyengineSource from "../runtime/pyengine.py" with { type: "text" };
-import { writeFileSync } from "node:fs";
+import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
 /**
  * Media through omni.cpp's server (speech to text, text to speech, images), and speech to text
@@ -13,6 +14,26 @@ import { writeFileSync } from "node:fs";
  */
 const OMNI_PROC = "omni-media";
 const PY_PROC = "pyengine-whisper";
+
+/** media.ane is on and this computer has a Neural Engine: every Apple silicon Mac does. */
+export const useAne = () => loadConfig().media.ane && platform() === "darwin" && arch() === "arm64";
+
+/** Where whisper.cpp looks for a model's Neural Engine file: name-q4_1.gguf goes with name-encoder.mlmodelc. */
+export const coremlEncoder = (model: string) => `${model.replace(/\.[^./]+$/, "").replace(/-q\d_\w$/, "")}-encoder.mlmodelc`;
+
+/** The zip holds one folder, named after whisper.cpp's own copy of the model. */
+export async function unpackEncoder(zip: string, dest: string) {
+  const tmp = `${dest}.unpacking`;
+  rmSync(tmp, { recursive: true, force: true });
+  try {
+    const p = Bun.spawn(["/usr/bin/ditto", "-xk", zip, tmp], { stderr: "pipe" });
+    if ((await p.exited) !== 0) throw new Error(`Couldn't unpack ${zip}: ${(await new Response(p.stderr).text()).trim()}`);
+    renameSync(join(tmp, basename(zip, ".zip")), dest);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+    rmSync(zip, { force: true });
+  }
+}
 
 async function call(url: string, init: RequestInit, signal?: AbortSignal) {
   const res = await fetch(url, { ...init, signal });
@@ -24,22 +45,24 @@ async function call(url: string, init: RequestInit, signal?: AbortSignal) {
 }
 
 /** Start omni serve for this model's folder (or reuse it) and make sure the model is the loaded one. */
-async function omniReady(model: string, mmproj: string | undefined, onStatus?: (s: string) => void) {
+async function omniReady(model: string, mmproj: string | undefined, onStatus?: (s: string) => void, ane = false) {
   const bin = findEngine("omni");
   if (!bin) throw new Error("omni isn't installed. Run `lvw runtime install omni`.");
   const port = loadConfig().media.omniPort;
   const base = `http://127.0.0.1:${port}`;
-  await startProc(OMNI_PROC, { argv: [bin, "serve", "--port", String(port), "--models", dirname(model)], port, key: dirname(model), healthPath: "/v1/health", label: "omni", onStatus });
+  await startProc(OMNI_PROC, { argv: [bin, "serve", "--port", String(port), "--models", dirname(model)], port, key: `${dirname(model)}${ane ? "|ane" : ""}`, healthPath: "/v1/health", label: "omni", onStatus });
   const listed = (await (await fetch(`${base}/v1/models`)).json()) as { loaded?: { path?: string } | null };
   if (!listed.loaded?.path || basename(listed.loaded.path) !== basename(model)) {
     onStatus?.(`Loading ${basename(model)}…`);
-    await call(`${base}/v1/load`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: basename(model), options: mmproj ? { mmproj } : {} }) });
+    await call(`${base}/v1/load`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: basename(model), options: { ...(mmproj ? { mmproj } : {}), ...(ane ? { ane } : {}) } }) });
   }
   return base;
 }
 
 export async function omniTranscribe(model: string, wav: Uint8Array, opts: { language?: string; signal?: AbortSignal; onStatus?: (s: string) => void } = {}) {
-  const base = await omniReady(model, undefined, opts.onStatus);
+  const ane = useAne() && existsSync(coremlEncoder(model));
+  if (useAne() && !ane) opts.onStatus?.("media.ane is on, but this model's Neural Engine file is missing: run `lvw media pull` for it again.");
+  const base = await omniReady(model, undefined, opts.onStatus, ane);
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "audio.wav");
   if (opts.language) form.append("language", opts.language);

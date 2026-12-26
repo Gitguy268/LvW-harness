@@ -222,7 +222,8 @@
       "ramGB": 1.5,
       "note": "The same file as whisper-large-v3-turbo, run by omni.cpp (whisper.cpp inside, Metal on Apple silicon).",
       "components": {
-        "model": "hf:oxide-lab/whisper-large-v3-turbo-GGUF/whisper.cpp/whisper-large-v3-turbo-q4_1.gguf"
+        "model": "hf:oxide-lab/whisper-large-v3-turbo-GGUF/whisper.cpp/whisper-large-v3-turbo-q4_1.gguf",
+        "coreml": "hf:ggerganov/whisper.cpp/ggml-large-v3-turbo-encoder.mlmodelc.zip"
       }
     },
     {
