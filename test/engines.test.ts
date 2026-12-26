@@ -1,3 +1,4 @@
+import { coremlEncoder } from "../src/media/omnimedia.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { createServer as netServer } from "node:net";
@@ -74,6 +75,11 @@ describe("engines", () => {
       for (const spec of Object.values(e!.components ?? {})) expect(() => parseComponent(spec)).not.toThrow();
     }
   });
+});
+
+test("the Neural Engine file goes where whisper.cpp looks", () => {
+  expect(coremlEncoder("/m/whisper-large-v3-turbo-q4_1.gguf")).toBe("/m/whisper-large-v3-turbo-encoder.mlmodelc");
+  expect(coremlEncoder("/m/ggml-tiny.en.bin")).toBe("/m/ggml-tiny.en-encoder.mlmodelc");
 });
 
 describe("python tool (Monty sandbox)", () => {

@@ -74,6 +74,8 @@ export interface MediaConfig {
   /** omni serve for media models, and the Python engine with faster-whisper. */
   omniPort: number;
   pyWhisperPort: number;
+  /** Whisper on omni uses the Neural Engine of an Apple silicon Mac. `lvw media pull` then also gets the file it needs. */
+  ane: boolean;
   /** Path to whisper-server, audiocpp_cli if you built them yourself. */
   whisperServer?: string;
   audiocpp?: string;
@@ -119,7 +121,7 @@ export const DEFAULTS: Config = {
   budgets: { maxTurns: 40, maxTokens: 400_000 },
   mcpServers: {},
   telegram: { allowedChatIds: [] },
-  media: { sdPort: 7880, threeDPort: 7881, musicPort: 7882, whisperPort: 7883, idolPort: 7884, omniPort: 7889, pyWhisperPort: 7890, sdArgs: [], defaults: {}, api: {} },
+  media: { sdPort: 7880, threeDPort: 7881, musicPort: 7882, whisperPort: 7883, idolPort: 7884, omniPort: 7889, pyWhisperPort: 7890, ane: false, sdArgs: [], defaults: {}, api: {} },
 };
 
 function normalizeOllama(host: string) {
